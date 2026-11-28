@@ -2,12 +2,14 @@
 :root {
   --bg: #0d1418;
   --panel: #16242b;
+  --screen: #070d10;
   --line: #2c4a55;
   --text: #f1ead8;
   --muted: #9bb0b5;
   --amber: #ffb830;
   --coral: #ff5d73;
   --mint: #4be3c1;
+  --violet: #8f7bff;
 }
 
 * {
@@ -25,62 +27,22 @@ body {
   justify-content: center;
 }
 
-/* ===== 機台外框 ===== */
+/* ===== 機台外框：左邊檯面、右邊資訊面板 ===== */
 .cabinet {
-  width: 100%;
-  max-width: 520px;
-  padding: 10px 12px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-/* ===== 頂部資訊列 ===== */
-.info-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: auto 300px;
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    "table panel"
+    "table controls";
   gap: 12px;
-  padding: 8px 14px;
-  background: var(--panel);
-  border: 2px solid var(--line);
-  border-radius: 12px;
+  padding: 12px;
+  align-items: start;
 }
 
-.info-bar h1 {
-  margin: 0;
-  font-size: 1.25rem;
-  letter-spacing: 0.12em;
-  color: var(--amber);
-  text-shadow: 0 0 10px rgba(255, 184, 48, 0.5);
-}
-
-.stats {
-  display: flex;
-  gap: 18px;
-}
-
-.stat {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  line-height: 1.2;
-}
-
-.stat-label {
-  font-size: 0.75rem;
-  color: var(--muted);
-}
-
-.stat-value {
-  font-size: 1.35rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--mint);
-}
-
-/* ===== 中央檯面 ===== */
+/* ===== 檯面 ===== */
 .table-wrap {
+  grid-area: table;
   position: relative;
   width: fit-content;
   max-width: 100%;
@@ -90,7 +52,7 @@ body {
 #table {
   display: block;
   aspect-ratio: 3 / 5;
-  height: min(calc(100dvh - 170px), 800px);
+  height: min(calc(100dvh - 24px), 800px);
   min-height: 420px;
   max-width: 100%;
   border: 3px solid var(--line);
@@ -137,15 +99,173 @@ body {
 }
 
 .overlay-box .final-score {
-  margin: 4px 0 14px;
+  margin: 4px 0 2px;
   font-size: 2.2rem;
   font-weight: 700;
   color: var(--amber);
   font-variant-numeric: tabular-nums;
 }
 
-/* ===== 底部控制列 ===== */
+.overlay-box .final-rank {
+  margin-bottom: 14px;
+}
+
+.final-rank span {
+  color: var(--mint);
+  font-weight: 700;
+}
+
+/* ===== 資訊面板 ===== */
+.panel {
+  grid-area: panel;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background: linear-gradient(160deg, #2a3d47, #16242b);
+  border: 3px solid var(--line);
+  border-radius: 14px;
+}
+
+.logo {
+  padding: 14px 12px 12px;
+  text-align: center;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(143, 123, 255, 0.45), transparent 60%),
+    radial-gradient(circle at 85% 80%, rgba(75, 227, 193, 0.3), transparent 55%),
+    var(--screen);
+  border: 2px solid #000;
+  border-radius: 8px;
+}
+
+.logo-sub {
+  display: block;
+  font-size: 0.7rem;
+  letter-spacing: 0.3em;
+  color: var(--mint);
+}
+
+.logo h1 {
+  margin: 0;
+  font-size: 1.7rem;
+  letter-spacing: 0.12em;
+  color: var(--amber);
+  text-shadow:
+    0 0 12px rgba(255, 184, 48, 0.6),
+    2px 2px 0 #5a3600;
+}
+
+.readouts {
+  display: flex;
+  gap: 10px;
+}
+
+.readout,
+.display {
+  background: var(--screen);
+  border: 2px solid #000;
+  border-radius: 8px;
+  box-shadow: inset 0 0 12px rgba(75, 227, 193, 0.08);
+}
+
+.readout {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 12px;
+}
+
+.readout-ball {
+  flex: 0 0 auto;
+}
+
+.readout-score {
+  flex: 1;
+  min-width: 0;
+}
+
+.label {
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+
+.value {
+  font-size: 1.6rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--mint);
+  text-shadow: 0 0 8px rgba(75, 227, 193, 0.5);
+}
+
+.readout-ball .value {
+  color: var(--coral);
+  text-shadow: 0 0 8px rgba(255, 93, 115, 0.5);
+}
+
+.readout-rank .value {
+  font-size: 1.15rem;
+  color: var(--amber);
+  text-shadow: 0 0 8px rgba(255, 184, 48, 0.5);
+}
+
+.display {
+  padding: 10px 12px;
+  min-height: 4.2em;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--mint);
+  text-shadow: 0 0 8px rgba(75, 227, 193, 0.45);
+}
+
+.mission {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+}
+
+.mission strong {
+  font-size: 1.1rem;
+  color: var(--violet);
+  text-shadow: 0 0 8px rgba(143, 123, 255, 0.55);
+}
+
+.mission-desc {
+  font-size: 0.9rem;
+  font-weight: 400;
+  color: var(--text);
+  text-shadow: none;
+}
+
+.bar {
+  height: 10px;
+  margin-top: 6px;
+  background: #1a262c;
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  width: 0;
+  height: 100%;
+  background: linear-gradient(90deg, var(--violet), var(--mint));
+  transition: width 0.15s;
+}
+
+.mission-time {
+  min-height: 1.4em;
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--amber);
+  text-shadow: none;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===== 控制列 ===== */
 .controls {
+  grid-area: controls;
   background: var(--panel);
   border: 2px solid var(--line);
   border-radius: 12px;
@@ -185,7 +305,7 @@ button:active {
 
 details {
   margin-top: 8px;
-  font-size: 0.92rem;
+  font-size: 0.9rem;
 }
 
 summary {
@@ -210,14 +330,61 @@ kbd {
   font-family: inherit;
 }
 
-/* ===== 手機窄螢幕 ===== */
-@media (max-width: 420px) {
-  .info-bar h1 {
-    font-size: 1rem;
-    letter-spacing: 0.05em;
+/* ===== 手機與窄螢幕：面板移到檯面上方並縮小 ===== */
+@media (max-width: 820px) {
+  .cabinet {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-template-areas:
+      "panel"
+      "table"
+      "controls";
+    gap: 8px;
+    padding: 8px;
+    width: 100%;
+    max-width: 520px;
   }
 
-  .stats {
-    gap: 12px;
+  .panel {
+    gap: 6px;
+    padding: 8px;
+  }
+
+  .logo {
+    display: none;
+  }
+
+  .readouts {
+    gap: 6px;
+  }
+
+  .readout {
+    padding: 2px 10px;
+  }
+
+  .value {
+    font-size: 1.25rem;
+  }
+
+  .readout-rank .value {
+    font-size: 1rem;
+  }
+
+  .display {
+    min-height: 0;
+    padding: 6px 10px;
+    font-size: 0.9rem;
+  }
+
+  .mission strong {
+    font-size: 0.95rem;
+  }
+
+  .mission-desc {
+    font-size: 0.8rem;
+  }
+
+  #table {
+    height: min(calc(100dvh - 300px), 800px);
   }
 }

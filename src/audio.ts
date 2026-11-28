@@ -52,6 +52,9 @@ export const sfx = {
   sling: () => tone(300, 600, 0.09, "sawtooth", 0.06),
   flipper: () => tone(160, 90, 0.06, "triangle", 0.12),
   launch: () => tone(180, 700, 0.25, "sawtooth", 0.07),
+  spin: () => tone(1400, 1100, 0.03, "square", 0.03),
+  drop: () => tone(240, 120, 0.1, "square", 0.08),
+  hole: () => tone(300, 1200, 0.5, "sine", 0.09),
   target: () => tone(900, 1300, 0.15, "sine", 0.1),
   bonus: () => {
     tone(660, 660, 0.12, "square", 0.07);
