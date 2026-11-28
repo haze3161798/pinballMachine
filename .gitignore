@@ -1,3 +1,7 @@
 node_modules
 dist
 *.local
+
+# 不公開的檔案：Claude 設定與對話紀錄
+.claude
+docs/對話紀錄-*.md
