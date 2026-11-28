@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
+    <title>星塵彈珠台</title>
+    <script type="module" crossorigin src="./assets/index-B-tXg8id.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CRzRiLiM.css">
+  </head>
+  <body>
+    <div class="cabinet">
+      <!-- 檯面：遊戲畫布與結算視窗 -->
+      <main class="table-wrap">
+        <canvas id="table" aria-label="彈珠台檯面"></canvas>
+        <div class="overlay" id="gameover" hidden>
+          <div class="overlay-box">
+            <h2>遊戲結束</h2>
+            <p>本局總分</p>
+            <p class="final-score" id="final-score">0</p>
+            <p class="final-rank">最終階級：<span id="final-rank">見習生</span></p>
+            <button type="button" id="again">再玩一次</button>
+          </div>
+        </div>
+      </main>
+
+      <!-- 資訊面板：標題、球數、分數、階級、訊息、任務 -->
+      <aside class="panel">
+        <div class="logo">
+          <span class="logo-sub">STARDUST PINBALL</span>
+          <h1>星塵彈珠台</h1>
+        </div>
+
+        <div class="readouts">
+          <div class="readout readout-ball">
+            <span class="label">球</span>
+            <span class="value" id="balls">3</span>
+          </div>
+          <div class="readout readout-score">
+            <span class="label">分數</span>
+            <span class="value" id="score">0</span>
+          </div>
+        </div>
+
+        <div class="readout readout-rank">
+          <span class="label">階級</span>
+          <span class="value" id="rank">見習生</span>
+        </div>
+
+        <div class="display" id="message" aria-live="polite">按住空白鍵蓄力，放開發球</div>
+
+        <div class="display mission">
+          <span class="label">任務</span>
+          <strong id="mission-name">尚未接下任務</strong>
+          <span class="mission-desc" id="mission-desc">擊倒一整排紫色立牌就能接下任務</span>
+          <div class="bar"><div class="bar-fill" id="mission-bar"></div></div>
+          <span class="mission-time" id="mission-time"></span>
+        </div>
+      </aside>
+
+      <!-- 控制列：重新開始、靜音、操作說明 -->
+      <footer class="controls">
+        <div class="buttons">
+          <button type="button" id="restart">重新開始</button>
+          <button type="button" id="mute" aria-pressed="false">音效：開</button>
+        </div>
+        <details>
+          <summary>操作說明</summary>
+          <ul>
+            <li><strong>發球</strong>：按住空白鍵蓄力，放開就會把球彈出去，按越久力道越大。</li>
+            <li><strong>左擋板</strong>：<kbd>Z</kbd> 或 <kbd>←</kbd>；<strong>右擋板</strong>：<kbd>/</kbd> 或 <kbd>→</kbd>。</li>
+            <li><strong>手機</strong>：按住檯面左半邊是左擋板、右半邊是右擋板；球在發球道時按住檯面蓄力、放開發球。</li>
+            <li><strong>得分</strong>：圓形得分柱 100 分、三角彈射板 50 分、點亮一盞星燈 200 分，三盞全亮再加 2,000 分。</li>
+            <li><strong>立牌標靶</strong>：左右各一排紫色立牌，撞倒一片 150 分，整排撞倒再加 1,500 分。</li>
+            <li><strong>星門</strong>：球掉進上方的綠色圓洞得 500 分，稍後會被彈出來。</li>
+            <li><strong>旋轉門</strong>：左上方的橫桿，球穿過時會轉動，每轉半圈 20 分，球越快轉越多圈。</li>
+            <li><strong>坡道</strong>：把球快速打進檯面中間偏左的「坡道」入口，球會沿著高架軌道滑到左側通道，得 1,000 分。</li>
+            <li><strong>環形軌道</strong>：檯面右側靠牆的窄通道，球從下方衝上去會繞過圓弧頂，每通過一次 300 分。</li>
+            <li><strong>小得分柱</strong>：右上角的兩根小柱子，每撞一次 50 分。</li>
+            <li><strong>外側通道與護盾</strong>：擋板兩旁最靠牆的通道會漏球。「盾」字燈亮著時，球掉進去會被救回發球道一次；每顆新球開始或點亮三顆星時護盾會重新亮起。</li>
+            <li><strong>STARDUST 字母</strong>：每撞一次得分柱點亮一個字母，八個全亮再加 3,000 分。</li>
+            <li><strong>能量燈盤</strong>：行星周圍的一圈燈，撞到機關就會累積；全部點亮後 20 秒內所有得分加倍。</li>
+            <li><strong>任務</strong>：擊倒一整排立牌就會接到任務，在時間內完成可以拿大獎並提升階級；超過時間任務就失敗，再擊倒一排立牌可以接下一個。</li>
+            <li>球從兩片擋板中間掉下去就少一顆，三顆用完遊戲結束。</li>
+          </ul>
+        </details>
+      </footer>
+    </div>
+  </body>
+</html>
