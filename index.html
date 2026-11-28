@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>星塵彈珠台</title>
+  </head>
+  <body>
+    <div class="cabinet">
+      <!-- 頂部資訊列：標題、分數、剩餘球數 -->
+      <header class="info-bar">
+        <h1>星塵彈珠台</h1>
+        <div class="stats">
+          <div class="stat">
+            <span class="stat-label">分數</span>
+            <span class="stat-value" id="score">0</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">剩餘球數</span>
+            <span class="stat-value" id="balls">3</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- 中央檯面：遊戲畫布與結算視窗 -->
+      <main class="table-wrap">
+        <canvas id="table" aria-label="彈珠台檯面"></canvas>
+        <div class="overlay" id="gameover" hidden>
+          <div class="overlay-box">
+            <h2>遊戲結束</h2>
+            <p>本局總分</p>
+            <p class="final-score" id="final-score">0</p>
+            <button type="button" id="again">再玩一次</button>
+          </div>
+        </div>
+      </main>
+
+      <!-- 底部控制列：重新開始、靜音、操作說明 -->
+      <footer class="controls">
+        <div class="buttons">
+          <button type="button" id="restart">重新開始</button>
+          <button type="button" id="mute" aria-pressed="false">音效：開</button>
+        </div>
+        <details>
+          <summary>操作說明</summary>
+          <ul>
+            <li><strong>發球</strong>：按住空白鍵蓄力，放開就會把球彈出去，按越久力道越大。</li>
+            <li><strong>左擋板</strong>：<kbd>Z</kbd> 或 <kbd>←</kbd>；<strong>右擋板</strong>：<kbd>/</kbd> 或 <kbd>→</kbd>。</li>
+            <li><strong>手機</strong>：按住檯面左半邊是左擋板、右半邊是右擋板；球在發球道時按住檯面蓄力、放開發球。</li>
+            <li><strong>得分</strong>：圓形得分柱 100 分、三角彈射板 50 分、點亮一盞星燈 200 分，三盞全亮再加 2,000 分。</li>
+            <li>球從兩片擋板中間掉下去就少一顆，三顆用完遊戲結束。</li>
+          </ul>
+        </details>
+      </footer>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
