@@ -303,6 +303,11 @@ button:active {
   background: var(--mint);
 }
 
+#nudge {
+  background: var(--violet);
+  touch-action: manipulation;
+}
+
 details {
   margin-top: 8px;
   font-size: 0.9rem;

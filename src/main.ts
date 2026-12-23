@@ -55,6 +55,7 @@ const missionDescEl = $("mission-desc");
 const missionBarEl = $("mission-bar");
 const missionTimeEl = $("mission-time");
 const restartBtn = $<HTMLButtonElement>("restart");
+const nudgeBtn = $<HTMLButtonElement>("nudge");
 const againBtn = $<HTMLButtonElement>("again");
 const muteBtn = $<HTMLButtonElement>("mute");
 
@@ -138,6 +139,15 @@ addWall(17, 330, 52, 362);
 addWall(374, 262, 374, 392, THIN);
 // 環形軌道出口下方的小斜板，避免球直接掉進外側通道
 addWall(406, 435, 380, 458, THIN);
+
+// 細牆的頂端補上圓頭：原本頂端是平的，球垂直落下時會剛好停在上面卡住
+for (const [x, y] of [
+  [47, 540],
+  [376, 540],
+  [374, 262],
+]) {
+  Composite.add(world, Bodies.circle(x, y, THIN / 2 + 1, { isStatic: true, friction: 0, label: "wall" }));
+}
 
 // 發球道閘門：球進入檯面後才關上，避免球掉回發球道
 const GATE: Segment = { x1: 412, y1: 240, x2: 424, y2: 114 };
@@ -384,7 +394,7 @@ const flippers = [leftFlipper, rightFlipper];
 
 /** 每一小步把擋板轉向目標角度，並告訴物理引擎它「正在移動」，球才會被打出去 */
 function updateFlipper(f: Flipper): void {
-  const target = f.pressed ? f.active : f.rest;
+  const target = f.pressed && !tilted ? f.active : f.rest; // 機台傾斜時擋板失效
   const prevAngle = f.angle;
   const diff = target - f.angle;
   // 往「抬起」方向移動時用較快的速度
@@ -463,6 +473,40 @@ let score = 0;
 let ballsLeft = TOTAL_BALLS;
 let charging = false;
 let charge = 0; // 蓄力程度 0～1
+
+// ---------- 搖晃機台：推球一把，但短時間內搖太多次機台會「傾斜」 ----------
+const TILT_LIMIT = 3; // 短時間內搖到第幾次會傾斜
+const TILT_COOL_MS = 5000; // 每隔這麼久，累積的搖晃次數減一
+let tiltMeter = 0;
+let tilted = false; // 傾斜後這顆球的擋板失效
+let nudgeCooldown = 0;
+let shake = 0; // 畫面晃動的剩餘時間（毫秒）
+
+function nudge(): void {
+  if (state !== "playing" || tilted || nudgeCooldown > 0 || ramp.active || saucer.hold > 0) return;
+  nudgeCooldown = 350;
+  shake = 220;
+  stillTime = 0;
+
+  // 把球往上、往檯面中央推一把
+  const v = Body.getVelocity(ball);
+  const dir = ball.position.x < CENTER_X ? 1 : -1;
+  Body.setVelocity(ball, { x: v.x + dir * (2.5 + Math.random() * 1.5), y: v.y - 3.5 });
+
+  tiltMeter += 1;
+  if (tiltMeter >= TILT_LIMIT) {
+    tilted = true;
+    showBanner("機台傾斜！擋板失效");
+    setMessage("搖得太用力，機台傾斜了！這顆球的擋板失效");
+    sfx.drain();
+  } else if (tiltMeter >= TILT_LIMIT - 1) {
+    showBanner("警告！再搖就要傾斜了");
+    setMessage("警告！短時間內再搖一次，機台就會傾斜");
+    sfx.drop();
+  } else {
+    sfx.drop();
+  }
+}
 
 function fmt(n: number): string {
   return n.toLocaleString("zh-TW");
@@ -625,6 +669,9 @@ function serveBall(relight = true): void {
   ramp.active = false;
   ball.collisionFilter.mask = 0xffffffff;
   stillTime = 0;
+  tiltMeter = 0;
+  tilted = false;
+  nudgeCooldown = 0;
   if (relight) shield = true;
   Body.setPosition(ball, BALL_START);
   Body.setVelocity(ball, { x: 0, y: 0 });
@@ -840,6 +887,8 @@ function stepGame(): void {
   tickTimers();
   tickSpinner();
   orbitCooldown = Math.max(0, orbitCooldown - STEP);
+  nudgeCooldown = Math.max(0, nudgeCooldown - STEP);
+  tiltMeter = Math.max(0, tiltMeter - STEP / TILT_COOL_MS);
 
   // 球在坡道上：沿著軌道前進，到終點後放回檯面
   if (ramp.active) {
@@ -924,9 +973,11 @@ function stepGame(): void {
     // 球在檯面上完全靜止太久（卡住了）就輕輕推一下；停在擋板上不算
     if (speed < 0.25 && p.y < 640) {
       stillTime += STEP;
-      if (stillTime > 2500) {
+      if (stillTime > 1200) {
         stillTime = 0;
-        Body.setVelocity(ball, { x: (Math.random() - 0.5) * 6, y: -4 });
+        // 橫向至少給一點力道，球才不會彈起來又落回原地
+        const side = Math.random() < 0.5 ? -1 : 1;
+        Body.setVelocity(ball, { x: side * (1.5 + Math.random() * 2), y: -4 });
       }
     } else {
       stillTime = 0;
@@ -1584,6 +1635,14 @@ function drawHint(): void {
 function draw(dt: number): void {
   clock += dt;
 
+  // 搖晃機台時讓整個檯面晃一下
+  if (shake > 0) {
+    shake = Math.max(0, shake - dt);
+    const amp = shake / 40;
+    canvas.style.transform =
+      shake > 0 ? `translate(${(Math.sin(clock / 14) * amp).toFixed(1)}px, ${(-amp * 0.6).toFixed(1)}px)` : "";
+  }
+
   // 發光效果倒數
   for (const b of bumpers) b.flash = Math.max(0, b.flash - dt);
   for (const s of slings) s.flash = Math.max(0, s.flash - dt);
@@ -1618,6 +1677,14 @@ function draw(dt: number): void {
   if (ramp.active) drawBall();
   drawEffects(dt);
   drawHint();
+
+  // 機台傾斜的警示字
+  if (tilted && state === "playing" && Math.floor(clock / 300) % 2 === 0) {
+    g.textAlign = "center";
+    g.font = `700 22px ${FONT}`;
+    g.fillStyle = COLOR.coral;
+    g.fillText("TILT 傾斜", CENTER_X, 660);
+  }
 }
 
 // ---------- 主迴圈：固定小步計算物理，再畫一次畫面 ----------
@@ -1651,8 +1718,12 @@ function isRightKey(e: KeyboardEvent): boolean {
   return e.code === "Slash" || e.code === "ArrowRight";
 }
 
+function isNudgeKey(e: KeyboardEvent): boolean {
+  return e.code === "KeyX" || e.code === "ArrowUp";
+}
+
 window.addEventListener("keydown", (e) => {
-  const isGameKey = isLeftKey(e) || isRightKey(e) || e.code === "Space";
+  const isGameKey = isLeftKey(e) || isRightKey(e) || isNudgeKey(e) || e.code === "Space";
   if (!isGameKey) return;
   // 焦點在按鈕上時，空白鍵保留給按鈕使用
   if (e.code === "Space" && e.target instanceof HTMLButtonElement) return;
@@ -1661,6 +1732,7 @@ window.addEventListener("keydown", (e) => {
   unlockAudio();
   if (isLeftKey(e)) pressFlipper(leftFlipper, true);
   else if (isRightKey(e)) pressFlipper(rightFlipper, true);
+  else if (isNudgeKey(e)) nudge();
   else startCharge();
 });
 
@@ -1717,6 +1789,17 @@ againBtn.addEventListener("click", () => {
   againBtn.blur();
 });
 
+// 用 pointerdown 才能在另一隻手指按著擋板時也立刻反應；鍵盤操作按鈕時走 click
+nudgeBtn.addEventListener("pointerdown", (e) => {
+  e.preventDefault();
+  unlockAudio();
+  nudge();
+});
+nudgeBtn.addEventListener("click", (e) => {
+  if (e.detail === 0) nudge();
+  nudgeBtn.blur();
+});
+
 muteBtn.addEventListener("click", () => {
   unlockAudio();
   setMuted(!isMuted());
@@ -1736,6 +1819,7 @@ if (import.meta.env.DEV) {
       ballsLeft,
       rank,
       shield,
+      tilted,
       onRamp: ramp.active,
       energy,
       doubleTime: Math.round(doubleTime),
