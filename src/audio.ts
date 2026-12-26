@@ -6,8 +6,54 @@ let muted = false;
 type AudioWindow = Window & { webkitAudioContext?: typeof AudioContext };
 type AudioSessionNavigator = Navigator & { audioSession?: { type: string } };
 
+// iPhone 靜音鍵打開時 Web Audio 會被靜音；同時播放一段無聲的 <audio>，
+// 系統就會把頁面當成「播放媒體」，音效照常發出（LINE 等內建瀏覽器也適用）
+let silentEl: HTMLAudioElement | null = null;
+
+function makeSilentWavUrl(): string {
+  const samples = 4000; // 8000Hz、0.5 秒、8-bit 單聲道
+  const buf = new ArrayBuffer(44 + samples);
+  const v = new DataView(buf);
+  const str = (o: number, s: string) => {
+    for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i));
+  };
+  str(0, "RIFF");
+  v.setUint32(4, 36 + samples, true);
+  str(8, "WAVE");
+  str(12, "fmt ");
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true);
+  v.setUint32(24, 8000, true);
+  v.setUint32(28, 8000, true);
+  v.setUint16(32, 1, true);
+  v.setUint16(34, 8, true);
+  str(36, "data");
+  v.setUint32(40, samples, true);
+  for (let i = 0; i < samples; i++) v.setUint8(44 + i, 128);
+  return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+}
+
+function playSilentElement(): void {
+  if (document.hidden) return;
+  try {
+    if (!silentEl) {
+      silentEl = document.createElement("audio");
+      silentEl.src = makeSilentWavUrl();
+      silentEl.loop = true;
+      silentEl.setAttribute("playsinline", "");
+      silentEl.setAttribute("webkit-playsinline", "");
+      silentEl.preload = "auto";
+    }
+    if (silentEl.paused) void silentEl.play().catch(() => {});
+  } catch {
+    // 忽略
+  }
+}
+
 /** 第一次按鍵或觸控時才建立音訊，避免被瀏覽器擋下 */
 export function unlockAudio(): void {
+  playSilentElement();
   if (!ctx) {
     try {
       // iOS 17 以上：當成「播放媒體」，iPhone 靜音鍵打開時也有聲音
@@ -40,7 +86,12 @@ for (const type of ["touchend", "pointerup", "click", "keydown"] as const) {
 }
 // 從背景切回來時重新啟動
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && ctx && ctx.state !== "running") {
+  // 切到背景時停掉無聲音軌，避免一直佔用媒體播放
+  if (document.hidden) {
+    silentEl?.pause();
+    return;
+  }
+  if (ctx && ctx.state !== "running") {
     void ctx.resume().catch(() => {});
   }
 });
