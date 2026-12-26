@@ -3,19 +3,47 @@
 let ctx: AudioContext | null = null;
 let muted = false;
 
+type AudioWindow = Window & { webkitAudioContext?: typeof AudioContext };
+type AudioSessionNavigator = Navigator & { audioSession?: { type: string } };
+
 /** 第一次按鍵或觸控時才建立音訊，避免被瀏覽器擋下 */
 export function unlockAudio(): void {
   if (!ctx) {
     try {
-      ctx = new AudioContext();
+      // iOS 17 以上：當成「播放媒體」，iPhone 靜音鍵打開時也有聲音
+      const nav = navigator as AudioSessionNavigator;
+      if (nav.audioSession) nav.audioSession.type = "playback";
+      const Ctor = window.AudioContext ?? (window as AudioWindow).webkitAudioContext;
+      ctx = Ctor ? new Ctor() : null;
     } catch {
       ctx = null;
     }
   }
-  if (ctx && ctx.state === "suspended") {
-    void ctx.resume();
+  // 已經在播放就不用處理（iOS 切到背景再回來時會變成 "interrupted"，要重新啟動）
+  if (!ctx || ctx.state === "running") return;
+  void ctx.resume().catch(() => {});
+  // 舊版 iOS 要在使用者操作當下真的播放一段聲音，才會解鎖
+  try {
+    const src = ctx.createBufferSource();
+    src.buffer = ctx.createBuffer(1, 1, 22050);
+    src.connect(ctx.destination);
+    src.start(0);
+  } catch {
+    // 忽略，下次操作再試
   }
 }
+
+// 手機上 pointerdown 不算「使用者操作」，要等手指放開（touchend / pointerup）
+// 或 click 才能解鎖音訊，所以在整個頁面監聽這些事件
+for (const type of ["touchend", "pointerup", "click", "keydown"] as const) {
+  window.addEventListener(type, unlockAudio, { capture: true, passive: true });
+}
+// 從背景切回來時重新啟動
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && ctx && ctx.state !== "running") {
+    void ctx.resume().catch(() => {});
+  }
+});
 
 export function setMuted(value: boolean): void {
   muted = value;
@@ -33,7 +61,7 @@ function tone(
   type: OscillatorType,
   volume: number,
 ): void {
-  if (muted || !ctx) return;
+  if (muted || !ctx || ctx.state !== "running") return;
   const now = ctx.currentTime;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
